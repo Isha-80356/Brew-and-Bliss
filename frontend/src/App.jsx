@@ -990,9 +990,11 @@ function Auth({ mode }) {
     }
   };
 
+  const inputClass =
+    "field w-full rounded-xl !pl-11 !pr-11 text-sm !text-[#21150f] placeholder:!text-[#7c6552]";
+
   return (
     <main className="container-wide grid min-h-[75vh] place-items-center py-10 sm:py-16">
-
       <motion.form
         initial={{ opacity: 0, y: 30, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -1000,20 +1002,14 @@ function Auth({ mode }) {
         onSubmit={submit}
         className="w-full max-w-md rounded-3xl border border-white/10 bg-[#2a1c14] p-5 shadow-2xl shadow-black/20 sm:p-8"
       >
-
         {/* HEADER */}
         <div className="mb-8 text-center">
-
           <motion.div
             initial={{ rotate: -15, scale: 0.7 }}
             animate={{ rotate: 0, scale: 1 }}
             transition={{ duration: 0.5 }}
           >
-            <Coffee
-              className="gold mx-auto"
-              size={38}
-              strokeWidth={1.4}
-            />
+            <Coffee className="gold mx-auto" size={38} strokeWidth={1.4} />
           </motion.div>
 
           <p className="gold mt-4 text-[10px] tracking-[.3em] sm:text-xs">
@@ -1029,18 +1025,16 @@ function Auth({ mode }) {
               ? "Your favourite coffee is waiting."
               : "Join us and discover your perfect coffee."}
           </p>
-
         </div>
 
         {/* NAME */}
         {!isLogin && (
           <label className="mb-5 block text-sm">
             Full name
-
-            <div className="relative mt-2">
+            <div className="relative mt-2 w-full">
               <UserRound
                 size={17}
-                className="muted absolute left-4 top-1/2 -translate-y-1/2"
+                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644]"
               />
 
               <input
@@ -1051,7 +1045,7 @@ function Auth({ mode }) {
                   setForm({ ...form, name: e.target.value })
                 }
                 placeholder="Enter your full name"
-                className="field pl-12"
+                className={inputClass}
               />
             </div>
           </label>
@@ -1060,11 +1054,10 @@ function Auth({ mode }) {
         {/* EMAIL */}
         <label className="mb-5 block text-sm">
           Email
-
-          <div className="relative mt-2">
+          <div className="relative mt-2 w-full">
             <Mail
               size={17}
-              className="muted absolute left-4 top-1/2 -translate-y-1/2"
+              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644]"
             />
 
             <input
@@ -1076,7 +1069,7 @@ function Auth({ mode }) {
                 setForm({ ...form, email: e.target.value })
               }
               placeholder="Enter your email"
-              className="field pl-12"
+              className={inputClass}
             />
           </div>
         </label>
@@ -1084,11 +1077,10 @@ function Auth({ mode }) {
         {/* PASSWORD */}
         <label className="mb-5 block text-sm">
           Password
-
-          <div className="relative mt-2">
+          <div className="relative mt-2 w-full">
             <LockKeyhole
               size={17}
-              className="muted absolute left-4 top-1/2 -translate-y-1/2"
+              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644]"
             />
 
             <input
@@ -1101,18 +1093,16 @@ function Auth({ mode }) {
                 setForm({ ...form, password: e.target.value })
               }
               placeholder="Minimum 8 characters"
-              className="field pl-12 pr-12"
+              className={inputClass}
             />
 
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="muted absolute right-4 top-1/2 -translate-y-1/2"
+              className="absolute right-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644] transition hover:text-[#21150f]"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
-              {showPassword
-                ? <EyeOff size={18} />
-                : <Eye size={18} />}
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
         </label>
@@ -1121,11 +1111,10 @@ function Auth({ mode }) {
         {!isLogin && (
           <label className="mb-5 block text-sm">
             Confirm password
-
-            <div className="relative mt-2">
+            <div className="relative mt-2 w-full">
               <LockKeyhole
                 size={17}
-                className="muted absolute left-4 top-1/2 -translate-y-1/2"
+                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644]"
               />
 
               <input
@@ -1138,18 +1127,16 @@ function Auth({ mode }) {
                   setForm({ ...form, confirmPassword: e.target.value })
                 }
                 placeholder="Re-enter your password"
-                className="field pl-12 pr-12"
+                className={inputClass}
               />
 
               <button
                 type="button"
                 onClick={() => setShowConfirm(!showConfirm)}
-                className="muted absolute right-4 top-1/2 -translate-y-1/2"
+                className="absolute right-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644] transition hover:text-[#21150f]"
                 aria-label={showConfirm ? "Hide password" : "Show password"}
               >
-                {showConfirm
-                  ? <EyeOff size={18} />
-                  : <Eye size={18} />}
+                {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </label>
@@ -1177,19 +1164,12 @@ function Auth({ mode }) {
           type="submit"
           className="btn-gold flex w-full items-center justify-center gap-2 rounded-full py-4 text-xs font-bold tracking-widest disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {busy
-            ? "PLEASE WAIT..."
-            : isLogin
-              ? "SIGN IN"
-              : "CREATE ACCOUNT"}
+          {busy ? "PLEASE WAIT..." : isLogin ? "SIGN IN" : "CREATE ACCOUNT"}
         </motion.button>
 
         {/* SWITCH PAGE */}
         <p className="muted mt-7 text-center text-xs sm:text-sm">
-          {isLogin
-            ? "New to Brew & Bliss? "
-            : "Already have an account? "}
-
+          {isLogin ? "New to Brew & Bliss? " : "Already have an account? "}
           <Link
             className="gold font-semibold transition hover:text-white"
             to={isLogin ? "/register" : "/login"}
@@ -1206,7 +1186,6 @@ function Auth({ mode }) {
             ← Continue exploring coffee
           </Link>
         </div>
-
       </motion.form>
     </main>
   );

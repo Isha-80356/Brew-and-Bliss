@@ -1,18 +1,16 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
-
-import App from "./App";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { HashRouter } from "react-router-dom"; // এখানে BrowserRouter-এর বদলে HashRouter লিখবে
+import "./index.css";
+import App from "./App.jsx";
 import { StoreProvider } from "./context/StoreContext";
 
-import "./index.css";
-
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <BrowserRouter>
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <HashRouter>
       <StoreProvider>
         <App />
       </StoreProvider>
-    </BrowserRouter>
-  </React.StrictMode>
+    </HashRouter>
+  </StrictMode>
 );
