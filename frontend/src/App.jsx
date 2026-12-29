@@ -942,7 +942,6 @@ function Cart() {
 }
 
 
-
 function Auth({ mode }) {
   const [form, setForm] = useState({
     name: "",
@@ -991,7 +990,7 @@ function Auth({ mode }) {
   };
 
   const inputClass =
-    "field w-full rounded-xl !pl-11 !pr-11 text-sm !text-[#21150f] placeholder:!text-[#7c6552]";
+    "field w-full rounded-xl border border-transparent !bg-[#f4f6fb] !pl-11 !pr-11 py-3 text-sm !text-[#18120e] caret-[#18120e] placeholder:!text-[#6e5644] focus:outline-none focus:ring-2 focus:ring-[#d8ad78]";
 
   return (
     <main className="container-wide grid min-h-[75vh] place-items-center py-10 sm:py-16">
@@ -1034,7 +1033,7 @@ function Auth({ mode }) {
             <div className="relative mt-2 w-full">
               <UserRound
                 size={17}
-                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644]"
+                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a]"
               />
 
               <input
@@ -1057,7 +1056,7 @@ function Auth({ mode }) {
           <div className="relative mt-2 w-full">
             <Mail
               size={17}
-              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644]"
+              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a]"
             />
 
             <input
@@ -1080,7 +1079,7 @@ function Auth({ mode }) {
           <div className="relative mt-2 w-full">
             <LockKeyhole
               size={17}
-              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644]"
+              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a]"
             />
 
             <input
@@ -1099,7 +1098,7 @@ function Auth({ mode }) {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644] transition hover:text-[#21150f]"
+              className="absolute right-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a] transition hover:text-[#18120e]"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1114,7 +1113,7 @@ function Auth({ mode }) {
             <div className="relative mt-2 w-full">
               <LockKeyhole
                 size={17}
-                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644]"
+                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a]"
               />
 
               <input
@@ -1133,7 +1132,7 @@ function Auth({ mode }) {
               <button
                 type="button"
                 onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-3.5 top-1/2 z-10 -translate-y-1/2 text-[#6e5644] transition hover:text-[#21150f]"
+                className="absolute right-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a] transition hover:text-[#18120e]"
                 aria-label={showConfirm ? "Hide password" : "Show password"}
               >
                 {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
