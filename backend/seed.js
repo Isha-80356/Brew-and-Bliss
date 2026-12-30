@@ -23,7 +23,7 @@ const existingAdmin = await User.findOne({
 
 if (!existingAdmin) {
   await User.create({
-    name: process.env.ADMIN_NAME || "Brew Admin",
+    name: process.env.ADMIN_NAME || " Admin",
     email: adminEmail,
     password: await bcrypt.hash(adminPassword, 12),
     role: "admin"
