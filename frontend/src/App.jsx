@@ -1002,6 +1002,7 @@ function Cart() {
 // LOGIN AND REGISTER
 
 
+
 function Auth({ mode }) {
   const [form, setForm] = useState({
     name: "",
@@ -1036,9 +1037,7 @@ function Auth({ mode }) {
         ? await login(form.email, form.password)
         : await register(form.name, form.email, form.password);
 
-      navigate(
-        loggedInUser?.role === "admin" ? "/admin" : "/"
-      );
+      navigate(loggedInUser?.role === "admin" ? "/admin" : "/");
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -1051,7 +1050,6 @@ function Auth({ mode }) {
 
   return (
     <main className="container-wide grid min-h-[75vh] place-items-center py-10 sm:py-16">
-
       <motion.form
         initial={{ opacity: 0, y: 30, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -1059,10 +1057,8 @@ function Auth({ mode }) {
         onSubmit={submit}
         className="w-full max-w-md rounded-3xl border border-white/10 bg-[#2a1c14] p-5 shadow-2xl shadow-black/20 sm:p-8"
       >
-
         {/* HEADER */}
         <div className="mb-8 text-center">
-
           <motion.div
             initial={{ rotate: -15, scale: 0.7 }}
             animate={{ rotate: 0, scale: 1 }}
@@ -1088,7 +1084,6 @@ function Auth({ mode }) {
               ? "Your favourite coffee is waiting."
               : "Join us and discover your perfect coffee."}
           </p>
-
         </div>
 
         {/* NAME */}
@@ -1099,7 +1094,7 @@ function Auth({ mode }) {
             <div className="relative mt-2">
               <UserRound
                 size={17}
-                className="muted absolute left-4 top-1/2 -translate-y-1/2"
+                className="muted pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
               />
 
               <input
@@ -1110,7 +1105,7 @@ function Auth({ mode }) {
                   setForm({ ...form, name: e.target.value })
                 }
                 placeholder="Enter your full name"
-                className="field pl-12"
+                className="field !h-12 !w-full !box-border !pl-12 !pr-4"
               />
             </div>
           </label>
@@ -1123,7 +1118,7 @@ function Auth({ mode }) {
           <div className="relative mt-2">
             <Mail
               size={17}
-              className="muted absolute left-4 top-1/2 -translate-y-1/2"
+              className="muted pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
             />
 
             <input
@@ -1135,7 +1130,7 @@ function Auth({ mode }) {
                 setForm({ ...form, email: e.target.value })
               }
               placeholder="Enter your email"
-              className="field pl-12"
+              className="field !h-12 !w-full !box-border !pl-12 !pr-4"
             />
           </div>
         </label>
@@ -1147,7 +1142,7 @@ function Auth({ mode }) {
           <div className="relative mt-2">
             <LockKeyhole
               size={17}
-              className="muted absolute left-4 top-1/2 -translate-y-1/2"
+              className="muted pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
             />
 
             <input
@@ -1160,7 +1155,7 @@ function Auth({ mode }) {
                 setForm({ ...form, password: e.target.value })
               }
               placeholder="Minimum 8 characters"
-              className="field pl-12 pr-12"
+              className="field !h-12 !w-full !box-border !pl-12 !pr-12"
             />
 
             <button
@@ -1184,7 +1179,7 @@ function Auth({ mode }) {
             <div className="relative mt-2">
               <LockKeyhole
                 size={17}
-                className="muted absolute left-4 top-1/2 -translate-y-1/2"
+                className="muted pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
               />
 
               <input
@@ -1197,7 +1192,7 @@ function Auth({ mode }) {
                   setForm({ ...form, confirmPassword: e.target.value })
                 }
                 placeholder="Re-enter your password"
-                className="field pl-12 pr-12"
+                className="field !h-12 !w-full !box-border !pl-12 !pr-12"
               />
 
               <button
@@ -1257,6 +1252,7 @@ function Auth({ mode }) {
           </Link>
         </p>
 
+        {/* BACK TO MENU */}
         <div className="mt-7 border-t border-white/10 pt-5 text-center">
           <Link
             to="/menu"
@@ -1265,7 +1261,6 @@ function Auth({ mode }) {
             ← Continue exploring coffee
           </Link>
         </div>
-
       </motion.form>
     </main>
   );
@@ -1677,6 +1672,7 @@ function Orders() {
 
 
 
+
 function Admin() {
   const initialForm = {
     name: "",
@@ -1697,6 +1693,8 @@ function Admin() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState(null);
 
   const { user } = useStore();
 
@@ -1710,8 +1708,17 @@ function Admin() {
         api.get("/orders")
       ]);
 
-      setProducts(productResponse.data);
-      setOrders(orderResponse.data);
+      setProducts(
+        Array.isArray(productResponse.data)
+          ? productResponse.data
+          : productResponse.data?.products || []
+      );
+
+      setOrders(
+        Array.isArray(orderResponse.data)
+          ? orderResponse.data
+          : orderResponse.data?.orders || []
+      );
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -1742,8 +1749,9 @@ function Admin() {
 
   // RESET FORM
   const resetForm = () => {
-    setForm(initialForm);
+    setForm({ ...initialForm });
     setEditingId(null);
+    setError("");
   };
 
   // SAVE PRODUCT
@@ -1752,6 +1760,21 @@ function Admin() {
 
     setError("");
     setNotice("");
+
+    if (!form.name.trim() || !form.description.trim()) {
+      setError("Please fill in all required fields.");
+      return;
+    }
+
+    if (
+      form.price === "" ||
+      form.stock === "" ||
+      !Number.isFinite(Number(form.price)) ||
+      !Number.isFinite(Number(form.stock))
+    ) {
+      setError("Please enter valid price and stock values.");
+      return;
+    }
 
     if (Number(form.price) < 0 || Number(form.stock) < 0) {
       setError("Price and stock cannot be negative.");
@@ -1763,6 +1786,8 @@ function Admin() {
     try {
       const productData = {
         ...form,
+        name: form.name.trim(),
+        description: form.description.trim(),
         price: Number(form.price),
         stock: Number(form.stock)
       };
@@ -1775,7 +1800,9 @@ function Admin() {
         setNotice("Product added successfully!");
       }
 
-      resetForm();
+      setForm({ ...initialForm });
+      setEditingId(null);
+
       await load();
     } catch (err) {
       setError(
@@ -1817,13 +1844,15 @@ function Admin() {
     }
 
     try {
+      setDeletingId(id);
       setError("");
       setNotice("");
 
       await api.delete(`/products/${id}`);
 
       if (editingId === id) {
-        resetForm();
+        setForm({ ...initialForm });
+        setEditingId(null);
       }
 
       setNotice("Product deleted successfully!");
@@ -1833,12 +1862,15 @@ function Admin() {
         err.response?.data?.message ||
         "Could not delete product."
       );
+    } finally {
+      setDeletingId(null);
     }
   };
 
   // UPDATE ORDER STATUS
   const updateStatus = async (id, status) => {
     try {
+      setUpdatingOrderId(id);
       setError("");
       setNotice("");
 
@@ -1851,6 +1883,8 @@ function Admin() {
         err.response?.data?.message ||
         "Could not update order status."
       );
+    } finally {
+      setUpdatingOrderId(null);
     }
   };
 
@@ -1866,7 +1900,6 @@ function Admin() {
   if (user?.role !== "admin") {
     return (
       <main className="container-wide py-24 text-center">
-
         <LockKeyhole className="gold mx-auto" size={45} />
 
         <h1 className="serif mt-5 text-3xl sm:text-4xl">
@@ -1883,17 +1916,21 @@ function Admin() {
         >
           Sign in as admin
         </Link>
-
       </main>
     );
   }
 
+  // LOADING
   if (loading) {
     return (
       <main className="container-wide py-24 text-center">
         <motion.div
           animate={{ rotate: 360 }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
+          transition={{
+            duration: 1.5,
+            repeat: Infinity,
+            ease: "linear"
+          }}
           className="mx-auto w-fit"
         >
           <Coffee className="gold" size={35} />
@@ -1916,9 +1953,7 @@ function Admin() {
       />
 
       {/* DASHBOARD STATISTICS */}
-
       <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
         {[
           {
             label: "TOTAL PRODUCTS",
@@ -1947,12 +1982,12 @@ function Admin() {
               whileHover={{ y: -4 }}
               className="glass rounded-2xl border border-white/10 p-5 sm:p-6"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <p className="muted text-xs tracking-widest">
                   {stat.label}
                 </p>
 
-                <Icon className="gold" size={21} />
+                <Icon className="gold shrink-0" size={21} />
               </div>
 
               <p className="serif gold mt-4 text-2xl sm:text-3xl">
@@ -1961,11 +1996,9 @@ function Admin() {
             </motion.div>
           );
         })}
-
       </div>
 
       {/* NOTIFICATIONS */}
-
       <AnimatePresence>
         {error && (
           <motion.p
@@ -1993,49 +2026,50 @@ function Admin() {
       <div className="grid items-start gap-8 lg:grid-cols-[.85fr_1.15fr]">
 
         {/* ADD / EDIT PRODUCT */}
-
         <motion.form
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={saveProduct}
-          className="h-fit space-y-4 rounded-2xl border border-white/10 bg-[#2a1c14] p-5 sm:p-7"
+          className="h-fit min-w-0 space-y-4 rounded-2xl border border-white/10 bg-[#2a1c14] p-5 sm:p-7"
         >
-
           <div className="flex items-center justify-between gap-3">
-
             <h2 className="serif text-2xl">
               {editingId ? "Edit product" : "Add a product"}
             </h2>
 
             {editingId && (
-              <badge color="warning">Editing</badge>
+              <span className="shrink-0 rounded-full border border-[#d8ad78]/40 bg-[#d8ad78]/10 px-3 py-1 text-xs text-[#d8ad78]">
+                Editing
+              </span>
             )}
-
           </div>
 
+          {/* PRODUCT NAME */}
           <input
             required
             name="name"
             placeholder="Product name"
             value={form.name}
             onChange={handleChange}
-            className="field"
+            className="field w-full"
           />
 
+          {/* DESCRIPTION */}
           <textarea
             required
             name="description"
             placeholder="Product description"
             value={form.description}
             onChange={handleChange}
-            className="field min-h-28"
+            className="field min-h-28 w-full resize-y py-3"
           />
 
+          {/* CATEGORY */}
           <select
             name="category"
             value={form.category}
             onChange={handleChange}
-            className="field"
+            className="field w-full"
           >
             {categories
               .filter((item) => item !== "All")
@@ -2046,6 +2080,7 @@ function Admin() {
               ))}
           </select>
 
+          {/* PRICE */}
           <input
             required
             type="number"
@@ -2055,19 +2090,21 @@ function Admin() {
             placeholder="Price (₹)"
             value={form.price}
             onChange={handleChange}
-            className="field"
+            className="field w-full"
           />
 
+          {/* IMAGE URL */}
           <input
             required
             type="url"
             name="image"
-            placeholder="Image URL"
+            placeholder="Image URL (https://...)"
             value={form.image}
             onChange={handleChange}
-            className="field"
+            className="field w-full"
           />
 
+          {/* STOCK */}
           <input
             required
             type="number"
@@ -2077,26 +2114,28 @@ function Admin() {
             placeholder="Stock quantity"
             value={form.stock}
             onChange={handleChange}
-            className="field"
+            className="field w-full"
           />
 
-          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 p-4 text-sm">
+          {/* FEATURED */}
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 p-4 text-sm transition hover:border-[#d8ad78]/40">
             <input
               type="checkbox"
               name="featured"
               checked={form.featured}
               onChange={handleChange}
-              className="accent-[#d8ad78]"
+              className="h-4 w-4 accent-[#d8ad78]"
             />
 
             <span>Featured product</span>
           </label>
 
+          {/* SUBMIT */}
           <motion.button
             whileTap={{ scale: 0.97 }}
             type="submit"
             disabled={busy}
-            className="btn-gold w-full rounded-full py-4 text-xs font-bold tracking-widest disabled:opacity-50"
+            className="btn-gold w-full rounded-full py-4 text-xs font-bold tracking-widest disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy
               ? "PLEASE WAIT..."
@@ -2105,28 +2144,25 @@ function Admin() {
                 : "ADD PRODUCT"}
           </motion.button>
 
+          {/* CANCEL EDIT */}
           {editingId && (
             <button
               type="button"
               onClick={resetForm}
-              className="outline-btn w-full rounded-full py-3 text-xs"
+              disabled={busy}
+              className="outline-btn w-full rounded-full py-3 text-xs disabled:opacity-50"
             >
               CANCEL EDIT
             </button>
           )}
-
         </motion.form>
 
         {/* RIGHT SIDE MANAGEMENT */}
-
         <div className="min-w-0 space-y-10">
 
           {/* PRODUCT MANAGEMENT */}
-
           <section>
-
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-
               <h2 className="serif text-2xl">
                 Manage products
               </h2>
@@ -2134,30 +2170,32 @@ function Admin() {
               <span className="muted text-xs">
                 {products.length} products
               </span>
-
             </div>
 
             <div className="space-y-3">
-
               {products.map((product, index) => (
                 <motion.div
                   key={product._id}
                   layout
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index * 0.04, 0.3) }}
-                  className="flex flex-col gap-4 rounded-xl border border-white/10 bg-[#2a1c14] p-4 sm:flex-row sm:items-center"
+                  transition={{
+                    delay: Math.min(index * 0.04, 0.3)
+                  }}
+                  className="flex min-w-0 flex-col gap-4 rounded-xl border border-white/10 bg-[#2a1c14] p-4 sm:flex-row sm:items-center"
                 >
-
                   <img
                     src={product.image}
                     alt={product.name}
-                    className="h-40 w-full rounded-xl object-cover sm:h-20 sm:w-20"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.visibility = "hidden";
+                    }}
+                    className="h-40 w-full rounded-xl bg-[#17120f] object-cover sm:h-20 sm:w-20"
                   />
 
                   <div className="min-w-0 flex-1">
-
-                    <p className="truncate text-sm font-semibold">
+                    <p className="break-words text-sm font-semibold">
                       {product.name}
                     </p>
 
@@ -2174,15 +2212,13 @@ function Admin() {
                         FEATURED
                       </span>
                     )}
-
                   </div>
 
-                  <div className="flex gap-2">
-
+                  <div className="flex shrink-0 gap-2">
                     <button
                       type="button"
                       onClick={() => editProduct(product)}
-                      className="flex-1 rounded-full border border-[#d8ad78]/40 px-4 py-2 text-xs gold transition hover:bg-[#d8ad78] hover:text-[#21150f] sm:flex-none"
+                      className="flex-1 rounded-full border border-[#d8ad78]/40 px-4 py-2 text-xs text-[#d8ad78] transition hover:bg-[#d8ad78] hover:text-[#21150f] sm:flex-none"
                     >
                       Edit
                     </button>
@@ -2190,13 +2226,14 @@ function Admin() {
                     <button
                       type="button"
                       onClick={() => remove(product._id)}
-                      className="flex-1 rounded-full border border-red-400/30 px-4 py-2 text-xs text-red-300 transition hover:bg-red-500/10 sm:flex-none"
+                      disabled={deletingId === product._id}
+                      className="flex-1 rounded-full border border-red-400/30 px-4 py-2 text-xs text-red-300 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                     >
-                      Delete
+                      {deletingId === product._id
+                        ? "Deleting..."
+                        : "Delete"}
                     </button>
-
                   </div>
-
                 </motion.div>
               ))}
 
@@ -2205,15 +2242,12 @@ function Admin() {
                   No products available.
                 </p>
               )}
-
             </div>
           </section>
 
           {/* CUSTOMER ORDERS */}
-
           <section>
-
-            <div className="mb-5 flex items-center justify-between">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <h2 className="serif text-2xl">
                 Customer orders
               </h2>
@@ -2224,20 +2258,18 @@ function Admin() {
             </div>
 
             <div className="space-y-4">
-
               {orders.map((order, index) => (
                 <motion.div
                   key={order._id}
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index * 0.04, 0.3) }}
-                  className="rounded-2xl border border-white/10 bg-[#2a1c14] p-4 sm:p-5"
+                  transition={{
+                    delay: Math.min(index * 0.04, 0.3)
+                  }}
+                  className="min-w-0 rounded-2xl border border-white/10 bg-[#2a1c14] p-4 sm:p-5"
                 >
-
                   <div className="flex flex-wrap items-start justify-between gap-3">
-
                     <div className="min-w-0">
-
                       <p className="text-sm font-semibold">
                         {order.user?.name || "Customer"}
                       </p>
@@ -2247,20 +2279,18 @@ function Admin() {
                       </p>
 
                       <p className="muted mt-2 text-xs">
-                        Order #{order._id.slice(-7).toUpperCase()}
+                        Order #{String(order._id).slice(-7).toUpperCase()}
                       </p>
-
                     </div>
 
                     <p className="gold shrink-0 font-semibold">
                       {money(order.total)}
                     </p>
-
                   </div>
 
                   <div className="my-4 border-t border-white/10" />
 
-                  <p className="muted text-xs leading-6">
+                  <p className="muted break-words text-xs leading-6">
                     {order.items?.map((item, itemIndex) => (
                       <span key={itemIndex}>
                         {item.name} × {item.quantity}
@@ -2270,17 +2300,17 @@ function Admin() {
                   </p>
 
                   <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-
                     <span className="muted text-xs">
                       Update order status
                     </span>
 
                     <select
                       value={order.status}
+                      disabled={updatingOrderId === order._id}
                       onChange={(e) =>
                         updateStatus(order._id, e.target.value)
                       }
-                      className="field w-full py-3 text-xs sm:max-w-48"
+                      className="field w-full py-3 text-xs disabled:opacity-50 sm:max-w-48"
                     >
                       {orderStatuses.map((status) => (
                         <option key={status} value={status}>
@@ -2288,9 +2318,13 @@ function Admin() {
                         </option>
                       ))}
                     </select>
-
                   </div>
 
+                  {updatingOrderId === order._id && (
+                    <p className="muted mt-2 text-xs">
+                      Updating order...
+                    </p>
+                  )}
                 </motion.div>
               ))}
 
@@ -2299,15 +2333,14 @@ function Admin() {
                   No customer orders yet.
                 </p>
               )}
-
             </div>
           </section>
-
         </div>
       </div>
     </main>
   );
 }
+
 
 // =====================================================
 // 404 PAGE
