@@ -11,11 +11,11 @@ dotenv.config();
 await connectDB();
 
 const adminEmail = (
-  process.env.ADMIN_EMAIL || "admin@brewandbliss.com"
+  process.env.ADMIN_EMAIL || "adminesha@brewandbliss.com"
 ).toLowerCase();
 
 const adminPassword =
-  process.env.ADMIN_PASSWORD || "CoffeeAdmin123!";
+  process.env.ADMIN_PASSWORD || "CoffeeAdmin123#!";
 
 const existingAdmin = await User.findOne({
   email: adminEmail
