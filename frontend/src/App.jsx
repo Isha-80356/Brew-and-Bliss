@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import {
   Routes,
   Route,
@@ -8,7 +7,7 @@ import {
   useParams
 } from "react-router-dom";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
 import {
   ArrowRight,
@@ -25,29 +24,26 @@ import {
   Eye,
   EyeOff,
   X,
-  UserRound
+  UserRound,
+  MapPin,
+  TrendingUp
 } from "lucide-react";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ProductCard from "./components/ProductCard";
 import Reveal from "./components/Reveal";
-import { AnimatePresence } from "framer-motion";
-
-
 
 import { useStore } from "./context/StoreContext";
 import api from "./api";
-
-const money = (n) =>
-  `₹${Number(n || 0).toLocaleString("en-IN")}`;
-
 const categories = [
   "All",
   "Espresso",
-  "Cold Brew",
   "Latte",
-  "Beans"
+  "Cold Brew",
+  "Coffee Beans",
+  "Iced Coffee",
+  "Tea"
 ];
 
 const orderStatuses = [
@@ -57,6 +53,9 @@ const orderStatuses = [
   "Delivered",
   "Cancelled"
 ];
+
+const money = (n) =>
+  `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
 function PageIntro({ eyebrow, title, text }) {
   return (
@@ -78,7 +77,7 @@ function PageIntro({ eyebrow, title, text }) {
   );
 }
 
-// =====================================================
+// HOME PAGE
 
 function Home() {
   const [products, setProducts] = useState([]);
@@ -357,7 +356,7 @@ function Home() {
 }
 
 
-// =====================================================
+// MENU PAGE
 
 function Menu() {
   const [products, setProducts] = useState([]);
@@ -582,7 +581,6 @@ function Menu() {
   );
 }
 
-// =====================================================
 // PRODUCT DETAILS
 
 function ProductDetail() {
@@ -591,13 +589,19 @@ function ProductDetail() {
   const [product, setProduct] = useState(null);
   const [error, setError] = useState("");
   const [added, setAdded] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
-  const { addToCart } = useStore();
+  const { addToCart, cart = [] } = useStore();
+  const timeoutRef = useRef(null);
 
   useEffect(() => {
     let active = true;
+    setError("");
+    setProduct(null);
+    setQuantity(1);
 
-    api.get(`/products/${id}`)
+    api
+      .get(`/products/${id}`)
       .then(({ data }) => {
         if (active) setProduct(data);
       })
@@ -610,14 +614,11 @@ function ProductDetail() {
     };
   }, [id]);
 
-  const handleAddToCart = () => {
-    addToCart(product);
-    setAdded(true);
-
-    setTimeout(() => {
-      setAdded(false);
-    }, 1800);
-  };
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
 
   if (error) {
     return (
@@ -638,9 +639,40 @@ function ProductDetail() {
     );
   }
 
+  const cartItem = cart.find(
+    (item) => (item._id || item.id) === (product._id || product.id)
+  );
+  const inCartQty = cartItem?.quantity || cartItem?.qty || 0;
+  const remainingStock = Math.max(0, (product.stock || 0) - inCartQty);
+  const inStock = remainingStock > 0;
+
+  const handleDecrease = () => {
+    setQuantity((prev) => Math.max(1, prev - 1));
+  };
+
+  const handleIncrease = () => {
+    setQuantity((prev) => Math.min(remainingStock, prev + 1));
+  };
+
+  const handleAddToCart = () => {
+    if (!inStock) return;
+
+    // যদি তোমার StoreContext শুধু addToCart(product) নেয়, তাহলে নিচের লুপটি ব্যবহার করো:
+    for (let i = 0; i < quantity; i++) {
+      addToCart(product);
+    }
+
+    setAdded(true);
+    setQuantity(1);
+
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => {
+      setAdded(false);
+    }, 1800);
+  };
+
   return (
     <main className="container-wide grid min-h-[65vh] items-center gap-8 py-12 md:grid-cols-2 md:gap-12 md:py-20">
-
       <motion.div
         initial={{ opacity: 0, x: -35 }}
         animate={{ opacity: 1, x: 0 }}
@@ -668,42 +700,68 @@ function ProductDetail() {
           {product.name}
         </h1>
 
-        <p className="gold mt-5 text-2xl">
-          {money(product.price)}
-        </p>
+        <p className="gold mt-5 text-2xl">{money(product.price)}</p>
 
         <p className="muted mt-6 text-sm leading-7 sm:text-base sm:leading-8">
           {product.description}
         </p>
 
         <p className="muted mt-4 text-sm">
-          {product.stock > 0
-            ? `${product.stock} available`
+          {inStock
+            ? `${remainingStock} available${inCartQty > 0 ? ` (${inCartQty} in bag)` : ""}`
+            : inCartQty > 0
+            ? "Maximum stock already in your bag"
             : "Currently out of stock"}
         </p>
 
-        <motion.button
-          type="button"
-          whileHover={{ scale: product.stock > 0 ? 1.03 : 1 }}
-          whileTap={{ scale: product.stock > 0 ? 0.96 : 1 }}
-          disabled={product.stock < 1}
-          onClick={handleAddToCart}
-          className="btn-gold mt-8 w-full rounded-full px-8 py-4 text-xs font-bold disabled:opacity-40 sm:w-auto"
-        >
-          {added ? "✓ ADDED TO BAG" : "ADD TO BAG"}
-        </motion.button>
+        <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+          {/* Quantity Selector */}
+          <div className="inline-flex w-fit items-center rounded-full border border-[#C89D54]/40 bg-[#2A1912]/70 px-2 py-1">
+            <button
+              type="button"
+              onClick={handleDecrease}
+              disabled={!inStock || quantity <= 1}
+              className="px-3 py-2 text-lg leading-none text-[#F5EFE6] transition hover:text-[#E0B973] disabled:opacity-30"
+              aria-label="Decrease quantity"
+            >
+              −
+            </button>
+            <span className="min-w-[2.5rem] text-center text-sm font-semibold text-[#F5EFE6]">
+              {inStock ? quantity : 0}
+            </span>
+            <button
+              type="button"
+              onClick={handleIncrease}
+              disabled={!inStock || quantity >= remainingStock}
+              className="px-3 py-2 text-lg leading-none text-[#F5EFE6] transition hover:text-[#E0B973] disabled:opacity-30"
+              aria-label="Increase quantity"
+            >
+              +
+            </button>
+          </div>
+
+          <motion.button
+            type="button"
+            whileHover={{ scale: inStock ? 1.03 : 1 }}
+            whileTap={{ scale: inStock ? 0.96 : 1 }}
+            disabled={!inStock}
+            onClick={handleAddToCart}
+            className="btn-gold w-full rounded-full px-8 py-4 text-xs font-bold disabled:opacity-40 sm:w-auto"
+          >
+            {added ? "✓ ADDED TO BAG" : "ADD TO BAG"}
+          </motion.button>
+        </div>
 
         <p className="muted mt-5 text-xs">
           Freshly prepared · Crafted with care
         </p>
       </motion.div>
-
     </main>
   );
 }
 
 
-// =====================================================
+// SHOPPING CART
 
 function Cart() {
   const {
@@ -941,6 +999,8 @@ function Cart() {
   );
 }
 
+// LOGIN AND REGISTER
+
 
 function Auth({ mode }) {
   const [form, setForm] = useState({
@@ -989,11 +1049,9 @@ function Auth({ mode }) {
     }
   };
 
-  const inputClass =
-    "field w-full rounded-xl border border-transparent !bg-[#f4f6fb] !pl-11 !pr-11 py-3 text-sm !text-[#18120e] caret-[#18120e] placeholder:!text-[#6e5644] focus:outline-none focus:ring-2 focus:ring-[#d8ad78]";
-
   return (
     <main className="container-wide grid min-h-[75vh] place-items-center py-10 sm:py-16">
+
       <motion.form
         initial={{ opacity: 0, y: 30, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -1001,14 +1059,20 @@ function Auth({ mode }) {
         onSubmit={submit}
         className="w-full max-w-md rounded-3xl border border-white/10 bg-[#2a1c14] p-5 shadow-2xl shadow-black/20 sm:p-8"
       >
+
         {/* HEADER */}
         <div className="mb-8 text-center">
+
           <motion.div
             initial={{ rotate: -15, scale: 0.7 }}
             animate={{ rotate: 0, scale: 1 }}
             transition={{ duration: 0.5 }}
           >
-            <Coffee className="gold mx-auto" size={38} strokeWidth={1.4} />
+            <Coffee
+              className="gold mx-auto"
+              size={38}
+              strokeWidth={1.4}
+            />
           </motion.div>
 
           <p className="gold mt-4 text-[10px] tracking-[.3em] sm:text-xs">
@@ -1024,16 +1088,18 @@ function Auth({ mode }) {
               ? "Your favourite coffee is waiting."
               : "Join us and discover your perfect coffee."}
           </p>
+
         </div>
 
         {/* NAME */}
         {!isLogin && (
           <label className="mb-5 block text-sm">
             Full name
-            <div className="relative mt-2 w-full">
+
+            <div className="relative mt-2">
               <UserRound
                 size={17}
-                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a]"
+                className="muted absolute left-4 top-1/2 -translate-y-1/2"
               />
 
               <input
@@ -1044,7 +1110,7 @@ function Auth({ mode }) {
                   setForm({ ...form, name: e.target.value })
                 }
                 placeholder="Enter your full name"
-                className={inputClass}
+                className="field pl-12"
               />
             </div>
           </label>
@@ -1053,10 +1119,11 @@ function Auth({ mode }) {
         {/* EMAIL */}
         <label className="mb-5 block text-sm">
           Email
-          <div className="relative mt-2 w-full">
+
+          <div className="relative mt-2">
             <Mail
               size={17}
-              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a]"
+              className="muted absolute left-4 top-1/2 -translate-y-1/2"
             />
 
             <input
@@ -1068,7 +1135,7 @@ function Auth({ mode }) {
                 setForm({ ...form, email: e.target.value })
               }
               placeholder="Enter your email"
-              className={inputClass}
+              className="field pl-12"
             />
           </div>
         </label>
@@ -1076,10 +1143,11 @@ function Auth({ mode }) {
         {/* PASSWORD */}
         <label className="mb-5 block text-sm">
           Password
-          <div className="relative mt-2 w-full">
+
+          <div className="relative mt-2">
             <LockKeyhole
               size={17}
-              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a]"
+              className="muted absolute left-4 top-1/2 -translate-y-1/2"
             />
 
             <input
@@ -1092,16 +1160,18 @@ function Auth({ mode }) {
                 setForm({ ...form, password: e.target.value })
               }
               placeholder="Minimum 8 characters"
-              className={inputClass}
+              className="field pl-12 pr-12"
             />
 
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a] transition hover:text-[#18120e]"
+              className="muted absolute right-4 top-1/2 -translate-y-1/2"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              {showPassword
+                ? <EyeOff size={18} />
+                : <Eye size={18} />}
             </button>
           </div>
         </label>
@@ -1110,10 +1180,11 @@ function Auth({ mode }) {
         {!isLogin && (
           <label className="mb-5 block text-sm">
             Confirm password
-            <div className="relative mt-2 w-full">
+
+            <div className="relative mt-2">
               <LockKeyhole
                 size={17}
-                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a]"
+                className="muted absolute left-4 top-1/2 -translate-y-1/2"
               />
 
               <input
@@ -1126,16 +1197,18 @@ function Auth({ mode }) {
                   setForm({ ...form, confirmPassword: e.target.value })
                 }
                 placeholder="Re-enter your password"
-                className={inputClass}
+                className="field pl-12 pr-12"
               />
 
               <button
                 type="button"
                 onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-3.5 top-1/2 z-10 -translate-y-1/2 text-[#4b382a] transition hover:text-[#18120e]"
+                className="muted absolute right-4 top-1/2 -translate-y-1/2"
                 aria-label={showConfirm ? "Hide password" : "Show password"}
               >
-                {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                {showConfirm
+                  ? <EyeOff size={18} />
+                  : <Eye size={18} />}
               </button>
             </div>
           </label>
@@ -1163,12 +1236,19 @@ function Auth({ mode }) {
           type="submit"
           className="btn-gold flex w-full items-center justify-center gap-2 rounded-full py-4 text-xs font-bold tracking-widest disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {busy ? "PLEASE WAIT..." : isLogin ? "SIGN IN" : "CREATE ACCOUNT"}
+          {busy
+            ? "PLEASE WAIT..."
+            : isLogin
+              ? "SIGN IN"
+              : "CREATE ACCOUNT"}
         </motion.button>
 
         {/* SWITCH PAGE */}
         <p className="muted mt-7 text-center text-xs sm:text-sm">
-          {isLogin ? "New to Brew & Bliss? " : "Already have an account? "}
+          {isLogin
+            ? "New to Brew & Bliss? "
+            : "Already have an account? "}
+
           <Link
             className="gold font-semibold transition hover:text-white"
             to={isLogin ? "/register" : "/login"}
@@ -1185,11 +1265,14 @@ function Auth({ mode }) {
             ← Continue exploring coffee
           </Link>
         </div>
+
       </motion.form>
     </main>
   );
 }
 
+
+// CHECKOUT
 
 function Checkout() {
   const {
@@ -1517,41 +1600,20 @@ function Checkout() {
   );
 }
 
-// =====================================================
 // CUSTOMER ORDERS
-// =====================================================
-
 function Orders() {
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let active = true;
-
     api.get("/orders/mine")
-      .then(({ data }) => {
-        if (active) {
-          setOrders(data);
-        }
-      })
-      .catch((err) => {
-        if (active) {
-          setError(
-            err.response?.data?.message ||
-            "Please sign in to view orders."
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
+      .then(({ data }) => setOrders(data))
+      .catch((err) =>
+        setError(
+          err.response?.data?.message ||
+          "Please sign in to view orders."
+        )
+      );
   }, []);
 
   return (
@@ -1562,68 +1624,58 @@ function Orders() {
         title="My orders"
       />
 
-      {loading && (
-        <p className="muted text-center">
-          Loading your orders...
-        </p>
-      )}
-
       {error && (
-        <p className="text-center text-red-300">
-          {error}
-        </p>
+        <p className="text-center text-red-300">{error}</p>
       )}
 
-      {!loading && !error && orders.length === 0 && (
+      {orders.length === 0 && !error ? (
         <p className="muted text-center">
           No orders yet. Your next favourite cup is waiting.
         </p>
-      )}
+      ) : (
+        <div className="space-y-4">
+          {orders.map((order) => (
+            <div
+              key={order._id}
+              className="rounded-2xl border border-white/10 bg-[#2a1c14] p-6"
+            >
+              <div className="flex flex-wrap justify-between gap-3">
+                <div>
+                  <p className="text-xs muted">
+                    ORDER #{order._id.slice(-7).toUpperCase()}
+                  </p>
 
-      <div className="space-y-4">
-        {orders.map((order) => (
-          <div
-            key={order._id}
-            className="rounded-2xl border border-white/10 bg-[#2a1c14] p-6"
-          >
+                  <p className="mt-2 text-sm">
+                    {new Date(order.createdAt).toLocaleString()}
+                  </p>
+                </div>
 
-            <div className="flex flex-wrap justify-between gap-3">
-
-              <div>
-                <p className="text-xs muted">
-                  ORDER #{order._id.slice(-7).toUpperCase()}
-                </p>
-
-                <p className="mt-2 text-sm">
-                  {new Date(order.createdAt).toLocaleString()}
-                </p>
+                <span className="h-fit rounded-full bg-[#d8ad78]/15 px-4 py-2 text-xs gold">
+                  {order.status}
+                </span>
               </div>
 
-              <span className="h-fit rounded-full bg-[#d8ad78]/15 px-4 py-2 text-xs gold">
-                {order.status}
-              </span>
+              {order.items.map((item, index) => (
+                <p key={index} className="muted mt-3 text-sm">
+                  {item.name} × {item.quantity}
+                </p>
+              ))}
 
-            </div>
-
-            {order.items?.map((item, index) => (
-              <p key={index} className="muted mt-3 text-sm">
-                {item.name} × {item.quantity}
+              <p className="mt-4 font-semibold gold">
+                Total: {money(order.total)}
               </p>
-            ))}
-
-            <p className="mt-4 font-semibold gold">
-              Total: {money(order.total)}
-            </p>
-
-          </div>
-        ))}
-      </div>
+            </div>
+          ))}
+        </div>
+      )}
 
     </main>
   );
 }
 
-// =====================================================
+// ADMIN DASHBOARD
+
+
 
 function Admin() {
   const initialForm = {
@@ -2259,17 +2311,14 @@ function Admin() {
 
 // =====================================================
 // 404 PAGE
-// =====================================================
 
 function NotFound() {
   return (
     <main className="container-wide grid min-h-[65vh] place-items-center py-20 text-center">
-
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-
         <Coffee className="gold mx-auto" size={45} />
 
         <h1 className="serif mt-6 text-4xl sm:text-5xl">
@@ -2286,15 +2335,14 @@ function NotFound() {
         >
           BACK HOME
         </Link>
-
       </motion.div>
-
     </main>
   );
 }
 
 
-//
+// MAIN APP
+
 export default function App() {
   return (
     <>

@@ -1,53 +1,99 @@
+
 import mongoose from "mongoose";
 
-const orderSchema = new mongoose.Schema({
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-    required: true
-  },
-
-  items: [{
-    product: {
+const orderSchema = new mongoose.Schema(
+  {
+    user: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Product",
+      ref: "User",
       required: true
     },
-    name: String,
-    image: String,
-    price: Number,
-    quantity: {
-      type: Number,
-      min: 1
-    }
-  }],
 
-  shippingAddress: {
-    fullName: String,
-    phone: String,
-    address: String,
-    city: String,
-    postalCode: String
-  },
+    items: [
+      {
+        product: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Product",
+          required: true
+        },
 
-  total: {
-    type: Number,
-    required: true
-  },
+        name: {
+          type: String,
+          required: true
+        },
 
-  status: {
-    type: String,
-    enum: [
-      "Pending",
-      "Processing",
-      "Shipped",
-      "Delivered",
-      "Cancelled"
+        image: {
+          type: String,
+          default: ""
+        },
+
+        price: {
+          type: Number,
+          required: true,
+          min: 0
+        },
+
+        quantity: {
+          type: Number,
+          required: true,
+          min: 1
+        }
+      }
     ],
-    default: "Pending"
+
+    shippingAddress: {
+      fullName: {
+        type: String,
+        required: true,
+        trim: true
+      },
+
+      phone: {
+        type: String,
+        required: true,
+        trim: true
+      },
+
+      address: {
+        type: String,
+        required: true,
+        trim: true
+      },
+
+      city: {
+        type: String,
+        required: true,
+        trim: true
+      },
+
+      postalCode: {
+        type: String,
+        required: true,
+        trim: true
+      }
+    },
+
+    total: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+
+    status: {
+      type: String,
+      enum: [
+        "Pending",
+        "Processing",
+        "Shipped",
+        "Delivered",
+        "Cancelled"
+      ],
+      default: "Pending"
+    }
+  },
+  {
+    timestamps: true
   }
-}, {
-  timestamps: true
-});
+);
 
 export default mongoose.model("Order", orderSchema);
